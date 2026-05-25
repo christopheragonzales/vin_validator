@@ -1,4 +1,8 @@
 .agents/
 .codex/
 .notebooks/
-src/__py
+
+# Python bytecode/cache files
+__pycache__/
+*.py[cod]
+*$py.class
