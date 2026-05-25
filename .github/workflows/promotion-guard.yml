@@ -1,0 +1,53 @@
+name: Promotion Guard
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - edited
+      - ready_for_review
+
+permissions:
+  contents: read
+
+jobs:
+  validate-promotion-path:
+    name: Validate promotion path
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check pull request branches
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: |
+          echo "Validating pull request from '${HEAD_BRANCH}' into '${BASE_BRANCH}'"
+
+          case "${BASE_BRANCH}" in
+            dev)
+              if [ "${HEAD_BRANCH}" = "uat" ] || [ "${HEAD_BRANCH}" = "main" ]; then
+                echo "::error::Pull requests into dev must not come from uat or main."
+                exit 1
+              fi
+              ;;
+            uat)
+              if [ "${HEAD_BRANCH}" != "dev" ]; then
+                echo "::error::Pull requests into uat must come from dev."
+                exit 1
+              fi
+              ;;
+            main)
+              if [ "${HEAD_BRANCH}" != "uat" ]; then
+                echo "::error::Pull requests into main must come from uat."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Pull request target '${BASE_BRANCH}' is not part of the allowed promotion path: dev -> uat -> main."
+              exit 1
+              ;;
+          esac
+
+          echo "Promotion path is valid."
